@@ -18,6 +18,10 @@ After interactive setup, close the dedicated sign-in browser before your first p
 
 To sign in again, finish active turns, run `agy-at-home browser stop` then `agy-at-home browser open`. Close the login browser when done. Setup and account probes can open a visible browser.
 
+## Optional local T3 Code adapter
+
+The [`t3/`](t3/README.md) folder contains a local T3 Code adapter that runs Gemini turns in a separate headless Chromium profile, maps each T3 project to its real folder, and keeps project commands in a no-network sandbox. It offers the three Neon levels (plus Hydrogen, Auto and Best), verifies the signed-in account and selected thinking level, and retries an explicit Gemini service error at most twice before any tool runs. Account details and paths live in the private `~/.config/neonloop/config` file and are never committed. The default `agy-at-home` provider above does not use this adapter.
+
 ## Upstream architecture
 
 **Run the Gemini web app as a coding agent on your machine.** AGY at Home combines four pieces in one repo: an [MCP](https://modelcontextprotocol.io) server (`server/`) that gives the model file and shell tools, a browser bridge (`agy_at_home/bridge.py`) that drives `gemini.google.com` over CDP, an [Agent Client Protocol](https://agentclientprotocol.com) (ACP) agent for editors like [T3 Code](https://github.com/pingdotgg/t3code) and [Zed](https://zed.dev/docs/ai/external-agents), and a terminal CLI (`agy-at-home ask`).

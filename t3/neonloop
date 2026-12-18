@@ -1,0 +1,42 @@
+#!/bin/bash
+# Launch the optional local T3 Code ACP adapter. Reads settings from
+# ~/.config/neonloop/config (or NEONLOOP_* environment variables).
+set -eu
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PY="${NEONLOOP_PYTHON:-python3}"
+L="$("$PY" -c 'import sys; sys.path.insert(0, sys.argv[1]); import settings; print(settings.artifacts())' "$HERE")"
+
+# A runtime image on removable storage can be mounted on first use.
+if [ ! -d "$L" ] && [ -f "$L.img" ]; then
+    (
+        flock -w 30 9 || exit 1
+        [ -d "$L" ] && exit 0
+        test -f "$L.img" || exit 1
+        test -z "$(losetup -j "$L.img" 2>/dev/null || true)" || exit 1
+        if command -v systemd-run >/dev/null 2>&1 && command -v fuse2fs >/dev/null 2>&1; then
+            systemd-run --user --quiet --collect --unit=neonloop-artifact-mount \
+                /usr/bin/fuse2fs "$L.img" "$L" -f -o nosuid,nodev,default_permissions
+        elif command -v fuse2fs >/dev/null 2>&1; then
+            mkdir -p "$L"
+            fuse2fs "$L.img" "$L" -o nosuid,nodev,default_permissions,background
+        else
+            exit 1
+        fi
+        for _ in {1..80}; do
+            mountpoint -q "$L" && exit 0
+            sleep 0.15
+        done
+        exit 1
+    ) 9>"${XDG_RUNTIME_DIR:-/tmp}/neonloop-mount.lock"
+fi
+mountpoint -q "$L" || [ -d "$L" ] || { echo "NeonLoop artifact workspace is not mounted: $L" >&2; exit 1; }
+
+export NEONLOOP_ARTIFACTS="$L"
+export TMPDIR="${TMPDIR:-$L/tmp}"
+export AGY_AT_HOME_CACHE="${AGY_AT_HOME_CACHE:-$L/cache/agent}"
+unset WORKSPACE
+export STATE_DIR="$L/state" PUBLIC_URL="https://localhost"
+unset ACCESS ALLOW_NETWORK
+PYBIN="$L/runtime/bin/python"
+[ -x "$PYBIN" ] || PYBIN="$PY"
+exec "$PYBIN" -IB "$HERE/local_acp.py"

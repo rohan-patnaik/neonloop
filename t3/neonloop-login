@@ -1,0 +1,25 @@
+#!/bin/bash
+# One-time interactive Google sign-in for the dedicated NeonLoop profile.
+# Close this window before sending prompts; chat turns stay headless.
+set -eu
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PY="${NEONLOOP_PYTHON:-python3}"
+mapfile -t VALUES < <("$PY" -c '
+import sys
+sys.path.insert(0, sys.argv[1])
+import settings
+print(settings.profile())
+print(settings.browser())
+print(settings.artifacts())
+' "$HERE")
+PROFILE="${VALUES[0]}"
+BROWSER="${VALUES[1]}"
+ART="${VALUES[2]}"
+export TMPDIR="${XDG_RUNTIME_DIR:-/tmp}/neonloop-ipc"
+mkdir -p -m 700 "$TMPDIR"
+umask 077
+mkdir -p "$PROFILE"
+exec "$BROWSER" --user-data-dir="$PROFILE" \
+    --disk-cache-dir="$ART/neonloop/headless/cache/chromium" \
+    --force-renderer-accessibility --no-first-run --no-default-browser-check \
+    --disable-background-mode --class=NeonLoopLogin https://gemini.google.com/app

@@ -1,0 +1,17 @@
+# Copy to ~/.config/neonloop/config (mode 600) and fill in the values you need.
+# Environment variables with the same names take precedence.
+
+# The Google account signed into the dedicated Chromium profile.
+NEONLOOP_ACCOUNT=you@example.com
+
+# Runtime folder. It needs the AGY at Home Python package (or an `upstream/`
+# copy beside the adapter), a `server/` folder, and for headless Chromium a
+# `neonloop/headless/` folder with Playwright under `deps/`.
+# NEONLOOP_ARTIFACTS=/path/to/runtime
+
+# Dedicated Chromium profile and browser binary.
+# NEONLOOP_PROFILE=~/.local/share/neonloop/browser
+# NEONLOOP_BROWSER=/usr/lib/chromium/chromium
+
+# Colon-separated project folders T3 may pass to the adapter.
+# NEONLOOP_BASES=~/Work:/Code:~/.t3/worktrees
