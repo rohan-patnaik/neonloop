@@ -113,6 +113,18 @@ class ProtocolTest(unittest.TestCase):
         self.assertEqual(init["agentInfo"]["title"], "AGY at Home")
         return a
 
+    def test_neon_choice_reaches_bridge(self):
+        a = self.start()
+        self.addCleanup(a.close)
+        session = a.rpc("session/new", {"cwd": str(self.tmp / "a"), "mcpServers": []})["result"]
+        ids = {model["modelId"] for model in session["models"]["availableModels"]}
+        self.assertTrue({"neon-low", "neon-medium", "neon-high"} <= ids)
+        sid = session["sessionId"]
+        self.assertIn("result", a.rpc("session/set_model", {"sessionId": sid, "modelId": "neon-high"}))
+        res = a.rpc("session/prompt", {"sessionId": sid, "prompt": [{"type": "text", "text": "hello"}]})
+        self.assertEqual(res["result"]["stopReason"], "end_turn")
+        self.assertIn("--model neon-high", a.text("agent_thought_chunk"))
+
     def test_prompt_streams_progress_tools_and_answer(self):
         a = self.start()
         sid = a.rpc("session/new", {"cwd": str(self.tmp / "a"), "mcpServers": []})["result"]["sessionId"]

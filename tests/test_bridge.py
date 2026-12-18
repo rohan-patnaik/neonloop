@@ -94,8 +94,9 @@ class BridgeTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         for token in ("deep", "fast", "code", "auto", "AGY_AT_HOME_CONNECTOR", "AGY_AT_HOME_ACCOUNT"):
             self.assertIn(token, r.stdout)
-        for hidden in ("neon", "hydrogen"):
-            self.assertNotIn(hidden, r.stdout.lower())
+        for level in ("neon-low", "neon-medium", "neon-high"):
+            self.assertIn(level, r.stdout)
+        self.assertNotRegex(r.stdout.lower(), r"\b(?:neon|hydrogen)\b(?!-)")
 
         with tempfile.TemporaryDirectory() as tmp:
             for alias in ("neon", "hydrogen"):

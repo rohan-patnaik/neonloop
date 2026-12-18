@@ -1,4 +1,18 @@
-# AGY at Home
+# NeonLoop
+
+Use Gemini Neon in T3 Code or Zed and choose how much thinking it does. This is an MIT-licensed fork of [AGY at Home by Wizhill05](https://github.com/Wizhill05/agy-at-home). It keeps the upstream command name and ACP provider ID for compatibility.
+
+| Editor choice | CLI flag |
+| --- | --- |
+| Neon Low | `-m neon-low` |
+| Neon Medium | `-m neon-medium` |
+| Neon High | `-m neon-high` |
+
+Run `agy-at-home config t3` after setup. Choose **AGY at Home** in T3 Code and select a Neon level. Explicit levels start a fresh chat and check the selected thinking level before sending the prompt. Use `agy-at-home update --main` for fork updates.
+
+**Access and safety.** Your Google account must already offer Neon, Thinking level, and custom connectors. A Jio subscription alone does not guarantee access. This fork uses the upstream Chromium and MCP setup. The original demo used a local Firefox adapter. The default installer exposes shell and file tools through a public endpoint. Read the [sandbox instructions](docs/server.md#modes) before installing and use a dedicated workspace.
+
+## Upstream architecture
 
 **Run the Gemini web app as a coding agent on your machine.** AGY at Home combines four pieces in one repo: an [MCP](https://modelcontextprotocol.io) server (`server/`) that gives the model file and shell tools, a browser bridge (`agy_at_home/bridge.py`) that drives `gemini.google.com` over CDP, an [Agent Client Protocol](https://agentclientprotocol.com) (ACP) agent for editors like [T3 Code](https://github.com/pingdotgg/t3code) and [Zed](https://zed.dev/docs/ai/external-agents), and a terminal CLI (`agy-at-home ask`).
 
@@ -24,11 +38,11 @@
 ## Quick start
 
 ```bash
-git clone https://github.com/Wizhill05/agy-at-home.git && cd agy-at-home
+git clone https://github.com/rohan-patnaik/neonloop.git && cd neonloop
 ./install.sh          # never run with sudo; it asks for your password when a step needs root
 ```
 
-Press Enter to accept each default (`Run setup now? [Y/n]`, installing missing packages, full access + Tailscale Funnel). **`agy-at-home setup`** installs what is missing, sets up your public HTTPS address, and starts the server. You only do three things yourself, in a browser:
+Review each prompt. The defaults include full access and Tailscale Funnel. Choose sandbox mode to restrict access. **`agy-at-home setup`** installs what is missing, sets up your public HTTPS address, and starts the server. You only do three things yourself, in a browser:
 
 - sign in to Tailscale (and approve Funnel if Tailscale asks)
 - sign in to Google in the browser window setup opens
@@ -46,34 +60,6 @@ agy-at-home config t3                     # prints the T3 Code provider entry (o
 `PREFIX=~/.local ./install.sh` installs without sudo into `~/.local/lib/agy-at-home` and `~/.local/bin`. Root-owned is the default because in full mode the model has no sudo and cannot replace files under `/usr/local`. For scripted/manual setup details, see [docs/setup.md](docs/setup.md).
 
 Requirements: Linux with systemd, Python 3.10+ for the agent/CLI (standard library only), `uv` (Python 3.12+) and `bubblewrap` for the server, Node.js 18+ for `agent-browser`, a Chromium-based browser, and a personal Google account (18+, US, Gemini Apps History on, English) with custom connectors in the Gemini web app. Without a paid Google AI plan, only `auto` mode is available (no Task mode); the default model, `best`, uses Auto on such accounts by itself.
-
-## Let an agent set it up
-
-Paste this prompt into any coding agent (opencode free models, Claude Code, Codex, etc.):
-
-```text
-Set up AGY at Home on this Linux machine. Follow these steps in order. Do only what they say.
-
-1. Run this (it can take a few minutes; allow at least 10 minutes for the command):
-   cd ~ && (test -d agy-at-home || git clone https://github.com/Wizhill05/agy-at-home.git) && cd agy-at-home && git pull --ff-only && AGY_AT_HOME_AGENT=1 ./install.sh --yes
-   - Exit 0: go to step 2.
-   - Exit 10: show the user the command it printed, ask them to run it in their own terminal, wait until they say done, then go to step 2.
-   - Any other exit: show the user the output and stop.
-2. Run (allow at least 5 minutes):
-   agy-at-home setup --agent
-3. Exit 10: show the user the command it printed under "Tell the user", ask them to run it in their own terminal, wait until they say done, then go back to step 2.
-4. Exit 11: copy every line from "Tell the user" to the end of the block to the user, word for word. Wait until they say done, then go back to step 2.
-5. Exit 12: run `agy-at-home doctor`, show the user its output, and stop.
-6. Exit 0: run `agy-at-home config`, show the user its output, and stop.
-7. Any other exit code: show the user the output and stop.
-
-Rules:
-- Never run `agy-at-home setup` without `--agent`.
-- Never run any command with sudo yourself. The user runs those.
-- Never edit files under ~/.config/agy-at-home by hand.
-- Never show, ask for, or guess passphrases or tokens.
-- If the same exit code repeats 3 times in a row with the same message, show the user the output and stop.
-```
 
 ### Agent skill
 
@@ -122,7 +108,7 @@ agy-at-home ask -q "list the exported functions in api.py"
 Flags for `agy-at-home ask`:
 
 - `-C DIR`: project folder to work in (default: current directory).
-- `-m best|deep|code|fast|auto`: model choice (default: `AGY_AT_HOME_MODEL`, or `best`).
+- `-m best|neon-low|neon-medium|neon-high|deep|code|fast|auto`: model choice (default: `AGY_AT_HOME_MODEL`, or `best`).
 - `-c`: continue the last `ask` session for that folder.
 - `--chat`: turn off Task mode (Task mode is on by default).
 - `--window MIN`: keep one chat open for `MIN` minutes (default: `0`).
@@ -168,11 +154,11 @@ agy-at-home config t3     # ~/.t3/userdata/settings.json under providerInstances
 agy-at-home config zed    # ~/.config/zed/settings.json under agent_servers
 ```
 
-In T3 Code, pick **AGY at Home** as the provider (`best`, `deep`, `fast` or `auto`) in a thread, or delegate to it from another agent:
+In T3 Code, pick **AGY at Home** as the provider and choose **Neon High** in a thread, or delegate to it from another agent:
 
 ```text
 delegate_task(task: "<brief>", role: "review",
-              target: { providerInstanceId: "agy-at-home", model: "deep" })
+              target: { providerInstanceId: "agy-at-home", model: "neon-high" })
 ```
 
 Send another message to the same thread for a follow-up. Interrupt the thread or cancel the delegated task to stop a run.
@@ -191,7 +177,7 @@ Settings live in `~/.config/agy-at-home/config` as `KEY=VALUE` lines, or in the 
 | `AGY_AT_HOME_SERVER_DIR` | Unit's `WorkingDirectory` | Path to the `server/` folder |
 | `AGY_AT_HOME_SERVER_ENV` | Unit's `EnvironmentFile` or `~/.config/agy-at-home/server.env` | Server environment file |
 | `AGY_AT_HOME_ACTIVITY` | `<server STATE_DIR>/activity.jsonl` | Server activity log |
-| `AGY_AT_HOME_MODEL` | `best` | Default model for `ask` and `acp` (`best`, `deep`, `code`, `fast`, or `auto`) |
+| `AGY_AT_HOME_MODEL` | `best` | Default model for `ask` and `acp` (`best`, `neon-low`, `neon-medium`, `neon-high`, `deep`, `code`, `fast`, or `auto`) |
 | `AGY_AT_HOME_TIMEOUT` | `3600` | Seconds to wait for an answer |
 | `AGY_AT_HOME_WINDOW` | `0` | Minutes to keep one chat open for follow-ups (`0` closes after each turn) |
 | `AGY_AT_HOME_PAGE_WAIT` | `60` | Seconds to wait for the Gemini page to finish loading before using it |

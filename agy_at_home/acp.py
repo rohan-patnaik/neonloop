@@ -13,6 +13,7 @@ from agy_at_home.runner import Session, Sink, valid_sid
 DEFAULT_MODEL = config.DEFAULT_MODEL
 MODELS = [
     {"modelId": "best", "name": "Best available (Neon on a paid plan, Auto otherwise)"},
+    *({"modelId": key, "name": "Neon " + key.split("-")[1].title()} for key in config.NEON_EFFORTS),
     {"modelId": "deep", "name": "Deeper analysis"},
     {"modelId": "code", "name": "Code & complex work"},
     {"modelId": "fast", "name": "Fast"},

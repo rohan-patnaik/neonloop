@@ -338,7 +338,7 @@ progress and tool call lines go to stderr. Piped stdin is appended to the questi
 
 Options:
   -C DIR                project folder (default: current directory)
-  -m, --model MODEL     model: best, deep, fast, auto, or code (default: AGY_AT_HOME_MODEL / best;
+  -m, --model MODEL     model: best, neon-low, neon-medium, neon-high, deep, fast, auto, or code (default: AGY_AT_HOME_MODEL / best;
                         best = Neon on a paid plan, Auto otherwise, checked every chat)
   -c, --continue        continue the last ask session for this folder
   --chat                turn off Task mode (Task mode is on by default)
@@ -386,7 +386,7 @@ agent-browser and exchanges questions/answers via .agy-at-home/ files.
 
 Options:
   -C DIR                project folder (default: current directory)
-  --model MODEL         model: deep, fast, code, or auto
+  --model MODEL         model: neon-low, neon-medium, neon-high, deep, fast, code, or auto
   --task                enable Task mode
   --new                 start a new chat even if a session is open
   --window MIN          keep chat open for MIN minutes (0 = one-shot)
@@ -511,7 +511,7 @@ Exit codes:
 """
 
 HELP_MODEL = """Usage:
-  agy-at-home model [best|deep|fast|auto|code]
+  agy-at-home model [best|neon-low|neon-medium|neon-high|deep|fast|auto|code]
 
 Show or change the default Gemini model (AGY_AT_HOME_MODEL) used by `ask` and `acp`.
 

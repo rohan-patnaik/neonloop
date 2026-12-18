@@ -15,7 +15,7 @@ from unittest import mock
 from agy_at_home import update
 
 
-def _init_git_repo(path: Path, *, origin: str = "https://github.com/Wizhill05/agy-at-home.git") -> None:
+def _init_git_repo(path: Path, *, origin: str = "https://github.com/rohan-patnaik/neonloop.git") -> None:
     """Create a real local temporary git repo with one initial commit on main."""
     env = {
         **os.environ,
@@ -59,16 +59,16 @@ class TestVersionCompare(unittest.TestCase):
         self.assertEqual(update.compare_versions("1.0.0", "0.99.99"), 1)
 
     def test_is_agy_remote_url(self) -> None:
-        self.assertTrue(update.is_agy_remote_url("https://github.com/Wizhill05/agy-at-home.git"))
-        self.assertTrue(update.is_agy_remote_url("https://github.com/Wizhill05/agy-at-home"))
-        self.assertTrue(update.is_agy_remote_url("git@github.com:Wizhill05/agy-at-home.git"))
-        self.assertTrue(update.is_agy_remote_url("ssh://git@github.com/Wizhill05/agy-at-home.git"))
-        # Legacy neon-acp name accepted
-        self.assertTrue(update.is_agy_remote_url("https://github.com/Wizhill05/neon-acp.git"))
-        self.assertTrue(update.is_agy_remote_url("git@github.com:Wizhill05/neon-acp"))
+        self.assertTrue(update.is_agy_remote_url("https://github.com/rohan-patnaik/neonloop.git"))
+        self.assertTrue(update.is_agy_remote_url("https://github.com/rohan-patnaik/neonloop"))
+        self.assertTrue(update.is_agy_remote_url("git@github.com:rohan-patnaik/neonloop.git"))
+        self.assertTrue(update.is_agy_remote_url("ssh://git@github.com/rohan-patnaik/neonloop.git"))
+        # Never update the fork from upstream or a legacy remote
+        self.assertFalse(update.is_agy_remote_url("https://github.com/Wizhill05/neon-acp.git"))
+        self.assertFalse(update.is_agy_remote_url("git@github.com:Wizhill05/neon-acp"))
         # Foreign repos rejected
         self.assertFalse(update.is_agy_remote_url("https://github.com/other/agy-at-home.git"))
-        self.assertFalse(update.is_agy_remote_url("https://gitlab.com/Wizhill05/agy-at-home.git"))
+        self.assertFalse(update.is_agy_remote_url("https://gitlab.com/rohan-patnaik/neonloop.git"))
         self.assertFalse(update.is_agy_remote_url("not a url"))
 
 

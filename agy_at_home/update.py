@@ -21,9 +21,9 @@ from typing import Callable
 
 from agy_at_home import VERSION, config, setup, system
 
-REPO_OWNER = "Wizhill05"
-REPO_NAME = "agy-at-home"
-LEGACY_REPO_NAMES = ("agy-at-home", "neon-acp")
+REPO_OWNER = "rohan-patnaik"
+REPO_NAME = "neonloop"
+LEGACY_REPO_NAMES = (REPO_NAME,)
 REPO_HTTPS_URL = f"https://github.com/{REPO_OWNER}/{REPO_NAME}.git"
 LATEST_RELEASE_URL = f"https://api.github.com/repos/{REPO_OWNER}/{REPO_NAME}/releases/latest"
 
@@ -122,13 +122,13 @@ def normalize_tag(raw: str) -> str | None:
 
 
 def is_agy_remote_url(url: str) -> bool:
-    """True if url is an HTTPS or SSH remote for Wizhill05/agy-at-home (or legacy neon-acp)."""
+    """True if url is an HTTPS or SSH remote for rohan-patnaik/neonloop."""
     if not isinstance(url, str):
         return False
     raw = url.strip()
     if not raw:
         return False
-    # SCP-style SSH URL: git@github.com:Wizhill05/agy-at-home.git
+    # SCP-style SSH URL: git@github.com:rohan-patnaik/neonloop.git
     scp_m = re.fullmatch(r"(?:[^@/\s]+@)?([^:/\s]+):(.+)", raw)
     if scp_m and "://" not in raw:
         host = scp_m.group(1).lower()

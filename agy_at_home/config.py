@@ -8,7 +8,7 @@ import sys
 import time
 from pathlib import Path
 
-DOCS = "https://github.com/Wizhill05/agy-at-home/blob/main/docs/setup.md"
+DOCS = "https://github.com/rohan-patnaik/neonloop/blob/main/docs/setup.md"
 CONFIG = Path(
     os.environ.get("AGY_AT_HOME_CONFIG")
     or Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "agy-at-home/config"
@@ -57,7 +57,8 @@ TIMEOUT = os.environ.get("AGY_AT_HOME_TIMEOUT", "3600")
 WINDOW = os.environ.get("AGY_AT_HOME_WINDOW", "0")
 # "best": Neon (Deeper analysis) when the signed-in account has a paid plan, Auto when it doesn't.
 # The bridge checks this at the start of every chat, so switching Google accounts just works.
-VALID_MODELS = ("best", "deep", "fast", "auto", "code")
+NEON_EFFORTS = ("neon-low", "neon-medium", "neon-high")
+VALID_MODELS = ("best", *NEON_EFFORTS, "deep", "fast", "auto", "code")
 FALLBACK_MODEL = "best"
 _raw_model = os.environ.get("AGY_AT_HOME_MODEL", FALLBACK_MODEL).strip().lower()
 DEFAULT_MODEL = _raw_model if _raw_model in VALID_MODELS else FALLBACK_MODEL

@@ -1,7 +1,7 @@
 #!/usr/bin/python3 -I
 """agy-at-home bridge: hand a question or task about a folder on this computer to the Gemini web app.
 
-  agy-at-home bridge [-C DIR] [--model best|deep|fast|code|auto] [--task] [--new] [--window MIN]
+  agy-at-home bridge [-C DIR] [--model best|neon-low|neon-medium|neon-high|deep|fast|code|auto] [--task] [--new] [--window MIN]
                      [--timeout SEC] [--account EMAIL] [--print-prompt] "question"
   agy-at-home bridge --probe [--account EMAIL]
   (--window 0 = one-shot: the model hands in one answer and stops, no follow-up loop)
@@ -86,6 +86,7 @@ MODELS = {
     "code": "Code & complex work",
     "auto": "Auto",
 }
+_NEON_EFFORTS = {f"neon-{level.lower()}": level for level in ("Low", "Medium", "High")}
 _MODEL_ALIASES = {"neon": "deep", "hydrogen": "fast"}
 
 
@@ -543,6 +544,8 @@ def _mode_matches(current: str, want: str, alias: str | None = None) -> bool:
     if not current:
         return False
     cur = current.lower()
+    if want == "Deeper analysis" and re.search(r"\bneon(?: (?:low|medium|high))?$", cur):
+        return True
     return cur == want.lower() or (alias is not None and (cur == alias.lower() or cur.endswith(" " + alias.lower())))
 
 
@@ -585,6 +588,36 @@ def _dismiss_upgrade_modal(br: Browser, not_now_ref: str | None = None) -> None:
         if not clicked:
             br.run("press", "Escape", check=False)
     br.run("wait", "400", check=False)
+
+
+def _select_neon_effort(br: Browser, effort: str) -> str:
+    """Read back the checked radio item, including when Low has no picker suffix."""
+    def open_levels():
+        snap = br.run("snapshot", "-i")
+        label = _read_picker_mode(snap)
+        if not re.search(r"\bNeon(?: (?:Low|Medium|High))?$", label, re.I):
+            raise PlanError(f"Cannot verify Neon in the model picker ({label!r}).")
+        br.run("click", br.ref(r'button "Open mode picker'))
+        br.run("click", br.ref(r'menuitem "Thinking level"'))
+        br.run("wait", "400")
+        return br.run("snapshot", "-i")
+
+    def selected(snapshot):
+        for line in snapshot.splitlines():
+            if re.search(rf'menuitemradio "(?:Selected )?{effort}\b', line, re.I):
+                return bool(re.search(r'menuitemradio "Selected |\[checked\]', line, re.I))
+        return False
+
+    try:
+        if not selected(open_levels()):
+            br.run("click", br.ref(rf'menuitemradio "{effort}\b'))
+            br.run("wait", "600")
+            if not selected(open_levels()):
+                raise PlanError(f"Gemini did not confirm Neon {effort}.")
+    finally:
+        for _ in range(2):
+            br.run("press", "Escape", check=False)
+    return f"Neon {effort}"
 
 
 def _select_mode(br: Browser, want: str, alias: str | None = None) -> tuple[bool, str, bool]:
@@ -884,7 +917,7 @@ def start_chat(br: Browser, project: Path, qid: str, question: str, window: int,
     if model == "best":
         _PICKED_LABEL = select_best_mode(br, shown_email or account)
     elif model:
-        resolved = _MODEL_ALIASES.get(model, model)
+        resolved = "deep" if model in _NEON_EFFORTS else _MODEL_ALIASES.get(model, model)
         want = MODELS[resolved]
         alias = model if model in _MODEL_ALIASES else None
         ok, current, asked_upgrade = _select_mode(br, want, alias=alias)
@@ -918,6 +951,9 @@ def start_chat(br: Browser, project: Path, qid: str, question: str, window: int,
         body = " ".join((dlg.get("text") or "").split())[:300]
         detail = f"{heading}: {body}" if heading and not body.startswith(heading) else (body or heading or "unknown dialog")
         raise RuntimeError(f"A dialog is covering the Gemini page: {detail}")
+    if model in _NEON_EFFORTS:
+        _PICKED_LABEL = _select_neon_effort(br, _NEON_EFFORTS[model])
+        log(f"Verified {_PICKED_LABEL}")
     box = br.ref(r'textbox "Enter a prompt for Gemini"')
     br.run("click", box)
     br.run("press", "Control+a")
@@ -1014,7 +1050,7 @@ def _main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("question", nargs="*")
     ap.add_argument("-C", "--project", default=".", help="project folder (default: current directory)")
-    ap.add_argument("--model", choices=["best", *MODELS, *_MODEL_ALIASES], metavar="best|deep|fast|code|auto",
+    ap.add_argument("--model", choices=["best", *MODELS, *_NEON_EFFORTS, *_MODEL_ALIASES], metavar="best|neon-low|neon-medium|neon-high|deep|fast|code|auto",
                     help="model for a new chat: best (Deeper analysis on a paid plan, Auto otherwise), deep, fast, code, "
                          "or auto (default: whatever the UI has selected)")
     ap.add_argument("--new", action="store_true", help="always start a new chat")
@@ -1075,7 +1111,7 @@ def _main(argv: list[str] | None = None) -> int:
         qid = f"q{max(nums + [st.get('next', 1) - 1]) + 1}"
         st["next"] = int(qid[1:]) + 1
         write_in(project, f"{STATE_FOLDER}/questions/{qid}.md", question + "\n")
-        fresh = a.new or not alive(st.get("session"), time.time())
+        fresh = a.new or (a.model in _NEON_EFFORTS and not a.inbox_only) or not alive(st.get("session"), time.time())
         if fresh and a.inbox_only:
             unlink_in(project, f"{STATE_FOLDER}/questions/{qid}.md")
             st["next"] = int(qid[1:])
