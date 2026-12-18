@@ -7,10 +7,10 @@ PY="${NEONLOOP_PYTHON:-python3}"
 L="$("$PY" -c 'import sys; sys.path.insert(0, sys.argv[1]); import settings; print(settings.artifacts())' "$HERE")"
 
 # A runtime image on removable storage can be mounted on first use.
-if [ ! -d "$L" ] && [ -f "$L.img" ]; then
+if [ -f "$L.img" ] && ! mountpoint -q "$L"; then
     (
         flock -w 30 9 || exit 1
-        [ -d "$L" ] && exit 0
+        mountpoint -q "$L" && exit 0
         test -f "$L.img" || exit 1
         test -z "$(losetup -j "$L.img" 2>/dev/null || true)" || exit 1
         if command -v systemd-run >/dev/null 2>&1 && command -v fuse2fs >/dev/null 2>&1; then
@@ -29,7 +29,11 @@ if [ ! -d "$L" ] && [ -f "$L.img" ]; then
         exit 1
     ) 9>"${XDG_RUNTIME_DIR:-/tmp}/neonloop-mount.lock"
 fi
-mountpoint -q "$L" || [ -d "$L" ] || { echo "NeonLoop artifact workspace is not mounted: $L" >&2; exit 1; }
+if [ -f "$L.img" ] && ! mountpoint -q "$L"; then
+    echo "NeonLoop artifact workspace is not mounted: $L" >&2
+    exit 1
+fi
+[ -d "$L" ] || { echo "NeonLoop artifact workspace is missing: $L" >&2; exit 1; }
 
 export NEONLOOP_ARTIFACTS="$L"
 export TMPDIR="${TMPDIR:-$L/tmp}"
