@@ -2213,7 +2213,7 @@ def run_sign_in(ctx: SetupContext) -> None:
                 continue
 
         try:
-            bridge.ensure_browser()
+            bridge.ensure_browser(interactive=True)
             ok_line("Bridge browser is running")
         except Exception as e:
             if ctx.agent:

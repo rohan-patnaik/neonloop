@@ -12,6 +12,12 @@ Run `agy-at-home config t3` after setup. Choose **AGY at Home** in T3 Code and s
 
 **Access and safety.** Your Google account must already offer Neon, Thinking level, and custom connectors. A Jio subscription alone does not guarantee access. This fork uses the upstream Chromium and MCP setup. The original demo used a local Firefox adapter. The default installer exposes shell and file tools through a public endpoint. Read the [sandbox instructions](docs/server.md#modes) before installing and use a dedicated workspace.
 
+## Headless chats on Linux
+
+After interactive setup, close the dedicated sign-in browser before your first prompt. Chat turns launch Chromium with `--headless=new` and reuse that process across turns. Gemini still runs in a browser and receives your prompts and tool results. Its tabs stay off the desktop. A visible browser on the debugging port blocks chat instead of receiving your prompt.
+
+To sign in again, finish active turns, run `agy-at-home browser stop` then `agy-at-home browser open`. Close the login browser when done. Setup and account probes can open a visible browser.
+
 ## Upstream architecture
 
 **Run the Gemini web app as a coding agent on your machine.** AGY at Home combines four pieces in one repo: an [MCP](https://modelcontextprotocol.io) server (`server/`) that gives the model file and shell tools, a browser bridge (`agy_at_home/bridge.py`) that drives `gemini.google.com` over CDP, an [Agent Client Protocol](https://agentclientprotocol.com) (ACP) agent for editors like [T3 Code](https://github.com/pingdotgg/t3code) and [Zed](https://zed.dev/docs/ai/external-agents), and a terminal CLI (`agy-at-home ask`).
@@ -212,7 +218,7 @@ To attach to a browser you start yourself, launch it with a separate profile and
 google-chrome --remote-debugging-port=9226 --user-data-dir="$HOME/.config/agy-at-home/browser-profile"
 ```
 
-Once a browser is listening on `AGY_AT_HOME_CDP_PORT` (default `9226`), `setup`, `doctor`, and `ask` attach to it automatically. For all browser settings (`AGY_AT_HOME_BROWSER`, `AGY_AT_HOME_BROWSER_ARGS`, `AGY_AT_HOME_BROWSER_PROFILE`, `AGY_AT_HOME_CDP_PORT`, `AGY_AT_HOME_AGENT_BROWSER`) and browsers with their own agent CLI (such as Ardia), see [Choosing the browser in docs/setup.md](docs/setup.md#choosing-the-browser).
+Use a dedicated debugging port (default `9226`) and browser profile for NeonLoop. For all browser settings (`AGY_AT_HOME_BROWSER`, `AGY_AT_HOME_BROWSER_ARGS`, `AGY_AT_HOME_BROWSER_PROFILE`, `AGY_AT_HOME_CDP_PORT`, `AGY_AT_HOME_AGENT_BROWSER`) and browsers with their own agent CLI (such as Ardia), see [Choosing the browser in docs/setup.md](docs/setup.md#choosing-the-browser).
 
 ## Limits
 

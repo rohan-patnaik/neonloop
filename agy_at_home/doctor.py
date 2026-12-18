@@ -307,12 +307,7 @@ def doctor(live: bool = False) -> int:
                 r.line("warn", "this is the Snap build, which can't use a profile in a hidden folder like ~/.config",
                        "set AGY_AT_HOME_BROWSER_PROFILE to a visible folder (e.g. ~/agy-at-home-browser) in "
                        f"{config.CONFIG}, where the server finds and hides it, or install the .deb")
-            headless = "--headless" in os.environ.get("AGY_AT_HOME_BROWSER_ARGS", "")
-            if sys.platform.startswith("linux") and not headless and not (
-                os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY") or os.environ.get("AGY_AT_HOME_DISPLAY")
-            ):
-                r.line("fail", "no display for the browser (DISPLAY, WAYLAND_DISPLAY and AGY_AT_HOME_DISPLAY are unset)",
-                       f"on a server, run a virtual display and set AGY_AT_HOME_DISPLAY: {docs}#headless-server")
+            r.line("info", "Chat turns launch headless Chromium. Interactive sign-in requires a display.")
             if profile.exists():
                 r.line("ok", f"profile {profile} exists (whether it's signed in is checked by: agy-at-home doctor --live)")
             else:

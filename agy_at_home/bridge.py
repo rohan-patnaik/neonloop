@@ -410,8 +410,25 @@ def cdp_up() -> bool:
         return False
 
 
-def ensure_browser() -> None:
+def _require_headless() -> None:
+    """Avoid touching a visible setup browser or an unrelated CDP session."""
+    _config()  # make the package importable when invoked as a script
+    from agy_at_home.commands import _find_bridge_browser_pids
+    for pid in _find_bridge_browser_pids(profile_dir(), str(CDP_PORT)):
+        try:
+            args = Path(f"/proc/{pid}/cmdline").read_bytes().replace(b"\0", b" ").split()
+        except OSError:
+            continue
+        if b"--headless=new" in args and not any(a.startswith(b"--type=") for a in args):
+            return
+    raise RuntimeError("Cannot verify a headless NeonLoop browser. Close the setup browser "
+                       "or free the configured debugging port and retry.")
+
+
+def ensure_browser(*, interactive: bool = False) -> None:
     if cdp_up():
+        if not interactive:
+            _require_headless()
         return
     binary = browser_binary()
     if not binary:
@@ -419,21 +436,27 @@ def ensure_browser() -> None:
         if configured:
             raise RuntimeError(f"configured browser {configured!r} (AGY_AT_HOME_BROWSER) was not found")
         raise RuntimeError("no browser executable found (set AGY_AT_HOME_BROWSER to a Chrome/Chromium binary)")
-    log("starting browser")
+    flags = [arg for arg in BROWSER_ARGS if not arg.startswith("--headless")]
+    if not interactive:
+        flags += ["--headless=new", "--no-first-run", "--no-default-browser-check"]
+    log("starting setup browser" if interactive else "starting headless browser")
     prof = profile_dir()
     prof.mkdir(parents=True, exist_ok=True)
     err = _browser_log()
     try:
         subprocess.Popen([binary, f"--user-data-dir={prof}", "--profile-directory=Default",
                           "--remote-debugging-address=127.0.0.1", f"--remote-debugging-port={CDP_PORT}",
-                          *BROWSER_ARGS, "about:blank"], env=_env(), stdin=subprocess.DEVNULL,
+                          *flags, "about:blank"], env=_env(), stdin=subprocess.DEVNULL,
                          stdout=subprocess.DEVNULL, stderr=err, start_new_session=True)
     finally:
         os.close(err)
-    for _ in range(30):
+    deadline = time.monotonic() + 30
+    while time.monotonic() < deadline:
         if cdp_up():
+            if not interactive:
+                _require_headless()
             return
-        time.sleep(1)
+        time.sleep(0.1)
     raise RuntimeError("Browser didn't come up on the debugging port (see AGY_AT_HOME_BROWSER, "
                        f"AGY_AT_HOME_BROWSER_ARGS, AGY_AT_HOME_DISPLAY; log: {BROWSER_LOG})")
 
@@ -988,7 +1011,7 @@ def probe_account(account: str | None = None, connector: str | None = None) -> d
              "task_mode": bool, "connector": bool, "url_prefix": "https://gemini.google.com/u/<n>"}"""
     account = ACCOUNT if account is None else account
     connector = connector or CONNECTOR
-    ensure_browser()
+    ensure_browser(interactive=True)
     br = Browser(session="agyh-probe")
     br.run("tab", "new", chat_url(account))
     try:

@@ -593,7 +593,7 @@ def cmd_browser(argv: list[str]) -> int:
             return 2
         url = rest[0] if rest else "https://gemini.google.com"
         try:
-            bridge.ensure_browser()
+            bridge.ensure_browser(interactive=True)
         except Exception as e:
             print(f"agy-at-home browser open: {e}", file=sys.stderr)
             return 1

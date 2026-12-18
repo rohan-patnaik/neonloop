@@ -139,6 +139,12 @@ def history_note(session: Session) -> str:
 
 def close_tab(session: Session) -> None:
     """Close the browser tab this turn opened (one-shot mode), so tabs don't pile up."""
+    from agy_at_home import bridge
+    if bridge.cdp_up():
+        try:
+            bridge._require_headless()
+        except RuntimeError:
+            return  # never close tabs in a visible login or unrelated browser
     env = {k: v for k, v in os.environ.items() if k.lower() not in ("http_proxy", "https_proxy", "all_proxy")}
     m = re.search(r"/app/([0-9a-f]+)", session.chat or "")
     if m:
